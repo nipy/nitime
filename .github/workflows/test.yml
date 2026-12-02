@@ -53,3 +53,9 @@ jobs:
     - name: Test
       run: |
         mkdir ~/for_test && cd ~/for_test && pytest --pyargs nitime --cov-report term-missing --cov=nitime
+    - name: Test tutorial
+      env:
+        MPLBACKEND: Agg
+      run: |
+        cd ~/for_test
+        python -m pytest -o addopts= --doctest-glob=tutorial.rst "$GITHUB_WORKSPACE/doc/users/tutorial.rst"
