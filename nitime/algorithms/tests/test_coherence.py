@@ -200,48 +200,34 @@ def test_correlation_spectrum():
     f, c = tsa.correlation_spectrum(x, y, norm=True)
 
 
-# XXX FIXME: http://github.com/nipy/nitime/issues/issue/1
-@pytest.mark.skipif(True, reason="http://github.com/nipy/nitime/issues/issue/1")
-def test_coherence_linear_dependence():
-    r"""
-    Tests that the coherence between two linearly dependent time-series
-    behaves as expected.
+@pytest.mark.parametrize(
+    'seed,alpha,noise_scale',
+    [(0, 0.4, 0.25), (42, 2, 0.75), (273, -1.5, 1.25)],
+)
+def test_coherence_linear_dependence(seed, alpha, noise_scale):
+    """Compare Welch coherence with the PSD formula for additive noise."""
+    rng = np.random.default_rng(seed)
+    nfft = 128
+    fs = 8.0
+    x_segment = rng.normal(size=nfft)
+    noise_segment = rng.normal(scale=noise_scale, size=nfft)
+    # Equal signal segments with opposite noise cancel the signal-noise
+    # cross-spectrum exactly. A circular delay changes only the phase of x.
+    x = np.tile(x_segment, 2)
+    noise = np.concatenate([noise_segment, -noise_segment])
+    y = alpha * np.tile(np.roll(x_segment, 3), 2) + noise
+    window = np.ones(nfft)
 
-    From William Wei's book, according to eq. 14.5.34, if two time-series are
-    linearly related through:
+    psd_options = dict(fs=fs, window=window, noverlap=0, detrend=False)
+    frequencies, p_x = signal.welch(x, **psd_options)
+    _, p_noise = signal.welch(noise, **psd_options)
+    expected = 1 / (1 + p_noise / (alpha**2 * p_x))
 
-    y(t)  = alpha*x(t+time_shift)
-
-    then the coherence between them should be equal to:
-
-    .. :math:
-
-    C(\nu) = \frac{1}{1+\frac{fft_{noise}(\nu)}{fft_{x}(\nu) \cdot \alpha^2}}
-
-    """
-    t = np.linspace(0, 16 * np.pi, 2 ** 14)
-    x = (np.sin(t) + np.sin(2 * t) + np.sin(3 * t) +
-         0.1 * np.random.rand(t.shape[-1]))
-    N = x.shape[-1]
-
-    alpha = 10
-    m = 3
-    noise = 0.1 * np.random.randn(t.shape[-1])
-    y = alpha * np.roll(x, m) + noise
-
-    f_noise = fftpack.fft(noise)[0:N // 2]
-    f_x = fftpack.fft(x)[0:N // 2]
-
-    c_t = (1 / (1 + (f_noise / (f_x * (alpha ** 2)))))
-
-    method = {"this_method": 'welch',
-              "NFFT": 2048,
-              "Fs": 2 * np.pi}
-
+    method = {'this_method': 'welch', 'NFFT': nfft, 'Fs': fs,
+              'n_overlap': 0, 'window': window}
     f, c = tsa.coherence(np.vstack([x, y]), csd_method=method)
-    c_t = np.abs(signal.resample(c_t, c.shape[-1]))
-
-    npt.assert_array_almost_equal(c[0, 1], c_t, 2)
+    npt.assert_allclose(f, frequencies)
+    npt.assert_allclose(c[0, 1], expected, rtol=1e-12, atol=1e-14)
 
 
 def test_coherence_matlab():
