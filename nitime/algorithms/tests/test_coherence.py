@@ -205,14 +205,17 @@ def test_correlation_spectrum():
     [(0, 0.4, 0.25), (42, 2, 0.75), (273, -1.5, 1.25)],
 )
 def test_coherence_linear_dependence(seed, alpha, noise_scale):
-    """Compare Welch coherence with the PSD formula for additive noise."""
+    """Compare Welch coherence with the PSD formula for additive noise.
+
+    A rectangular window preserves the circular delay as a phase shift.
+    Zero overlap aligns the windows with the two segments so their opposite
+    signal-noise cross-spectra cancel.
+    """
     rng = np.random.default_rng(seed)
     nfft = 128
     fs = 8.0
     x_segment = rng.normal(size=nfft)
     noise_segment = rng.normal(scale=noise_scale, size=nfft)
-    # Equal signal segments with opposite noise cancel the signal-noise
-    # cross-spectrum exactly. A circular delay changes only the phase of x.
     x = np.tile(x_segment, 2)
     noise = np.concatenate([noise_segment, -noise_segment])
     y = alpha * np.tile(np.roll(x_segment, 3), 2) + noise
