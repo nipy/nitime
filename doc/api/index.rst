@@ -7,6 +7,9 @@
 :Release: |version|
 :Date: |today|
 
+The API reference lists the public modules below. Add new public modules to
+this list when introducing them.
+
 .. autosummary::
    :toctree: generated
    :template: autosummary/module_with_members.rst

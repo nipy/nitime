@@ -1360,10 +1360,12 @@ def fill_diagonal(a, val):
            [0, 0, 5]])
 
     The same function can operate on a 4-d array:
+
     >>> a = np.zeros((3,3,3,3),int)
     >>> fill_diagonal(a,4)
 
     We only show a few blocks for clarity:
+
     >>> a[0,0]
     array([[4, 0, 0],
            [0, 0, 0],
@@ -1419,6 +1421,7 @@ def diag_indices(n, ndim=2):
     Examples
     --------
     Create a set of indices to access the diagonal of a (4,4) array:
+
     >>> di = diag_indices(4)
 
     >>> a = np.array([[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]])
@@ -1435,9 +1438,11 @@ def diag_indices(n, ndim=2):
            [ 13,  14,  15, 100]])
 
     Now, we create indices to manipulate a 3-d array:
+
     >>> d3 = diag_indices(2,3)
 
     And use it to set the diagonal of a zeros array to 1:
+
     >>> a = np.zeros((2,2,2),int)
     >>> a[d3] = 1
     >>> a
@@ -1449,8 +1454,7 @@ def diag_indices(n, ndim=2):
 
     See also
     --------
-    diag_indices_from: create the indices based on the shape of an existing
-    array.
+    diag_indices_from : Create indices using the shape of an existing array.
     """
     idx = np.arange(n)
     return (idx,) * ndim
@@ -1509,9 +1513,11 @@ def mask_indices(n, mask_func, k=0):
     --------
     These are the indices that would allow you to access the upper triangular
     part of any 3x3 array:
+
     >>> iu = mask_indices(3,np.triu)
 
     For example, if `a` is a 3x3 array:
+
     >>> a = np.arange(9).reshape(3,3)
     >>> a
     array([[0, 1, 2],
@@ -1519,14 +1525,17 @@ def mask_indices(n, mask_func, k=0):
            [6, 7, 8]])
 
     Then:
+
     >>> a[iu]
     array([0, 1, 2, 4, 5, 8])
 
     An offset can be passed also to the masking function.  This gets us the
     indices starting on the first diagonal right of the main one:
+
     >>> iu1 = mask_indices(3,np.triu,1)
 
     with which we now extract only three elements:
+
     >>> a[iu1]
     array([1, 2, 5])
     """
@@ -1556,6 +1565,7 @@ def tril_indices(n, k=0):
     >>> il2 = tril_indices(4,2)
 
     Here is how they can be used with a sample array:
+
     >>> a = np.array([[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]])
     >>> a
     array([[ 1,  2,  3,  4],
@@ -1564,10 +1574,12 @@ def tril_indices(n, k=0):
            [13, 14, 15, 16]])
 
     Both for indexing:
+
     >>> a[il1]
     array([ 1,  5,  6,  9, 10, 11, 13, 14, 15, 16])
 
     And for assigning values:
+
     >>> a[il1] = -1
     >>> a
     array([[-1,  2,  3,  4],
@@ -1576,6 +1588,7 @@ def tril_indices(n, k=0):
            [-1, -1, -1, -1]])
 
     These cover almost the whole array (two diagonals right of the main one):
+
     >>> a[il2] = -10
     >>> a
     array([[-10, -10, -10,   4],
@@ -1586,7 +1599,7 @@ def tril_indices(n, k=0):
     See also
     --------
     triu_indices : similar function, for upper-triangular.
-    - mask_indices : generic function accepting an arbitrary mask function.
+    mask_indices : generic function accepting an arbitrary mask function.
     """
     return mask_indices(n, np.tril, k)
 
@@ -1631,6 +1644,7 @@ def triu_indices(n, k=0):
     >>> iu2 = triu_indices(4,2)
 
     Here is how they can be used with a sample array:
+
     >>> a = np.array([[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]])
     >>> a
     array([[ 1,  2,  3,  4],
@@ -1639,10 +1653,12 @@ def triu_indices(n, k=0):
            [13, 14, 15, 16]])
 
     Both for indexing:
+
     >>> a[iu1]
     array([ 1,  2,  3,  4,  6,  7,  8, 11, 12, 16])
 
     And for assigning values:
+
     >>> a[iu1] = -1
     >>> a
     array([[-1, -1, -1, -1],
@@ -1651,6 +1667,7 @@ def triu_indices(n, k=0):
            [13, 14, 15, -1]])
 
     These cover almost the whole array (two diagonals right of the main one):
+
     >>> a[iu2] = -10
     >>> a
     array([[ -1,  -1, -10, -10],
@@ -1661,7 +1678,7 @@ def triu_indices(n, k=0):
     See also
     --------
     tril_indices : similar function, for lower-triangular.
-    - mask_indices : generic function accepting an arbitrary mask function.
+    mask_indices : generic function accepting an arbitrary mask function.
     """
     return mask_indices(n, np.triu, k)
 

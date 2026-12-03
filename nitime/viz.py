@@ -1307,10 +1307,10 @@ def draw_networkx_nodes(G, pos,
     See Also
     --------
     draw
-    draw_networkx()
-    draw_networkx_edges()
-    draw_networkx_labels()
-    draw_networkx_edge_labels()
+    draw_networkx
+    draw_networkx_edges
+    draw_networkx_labels
+    draw_networkx_edge_labels
     """
     try:
         import matplotlib.pyplot as plt

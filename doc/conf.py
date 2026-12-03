@@ -71,6 +71,7 @@ extensions = ['sphinx.ext.autodoc',
 
 autosummary_generate = True
 numpydoc_show_class_members = False
+autoclass_content = 'both'
 
 # ghissue config
 github_project_url = "https://github.com/nipy/nitime"
