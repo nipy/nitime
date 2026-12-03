@@ -116,3 +116,20 @@ def test_GrangerAnalyzer():
     # x => y for one is like y => x for the other:
     npt.assert_almost_equal(g2.causality_yx[1, 0], g2.causality_xy[0, 1])
     npt.assert_almost_equal(g2.causality_xy[1, 0], g2.causality_yx[0, 1])
+
+
+def test_short_smooth_series_has_positive_innovation_covariance():
+    time = np.linspace(0, 5, 100)
+    rng = np.random.default_rng(42)
+    data = np.stack((10 + np.sin(time), -7 + np.cos(time)))
+    data += rng.normal(scale=0.004, size=data.shape)
+    analyzer = gc.GrangerAnalyzer(ts.TimeSeries(data, sampling_rate=1), order=20)
+
+    assert np.linalg.eigvalsh(analyzer.error_cov[0, 1]).min() > 0
+    for spectrum in (analyzer.causality_xy[0, 1], analyzer.causality_yx[0, 1]):
+        assert np.isfinite(spectrum).all()
+        assert (spectrum >= -1e-12).all()
+
+    order, _, _, innovation = gc.fit_model(*data, max_order=10)
+    assert 0 <= order <= 10
+    assert np.linalg.eigvalsh(innovation).min() > 0

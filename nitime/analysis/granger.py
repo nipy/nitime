@@ -33,42 +33,45 @@ def fit_model(x1, x2, order=None, max_order=10,
         order of the model.
 
     """
-    c_old = np.inf
-    n_process = 2
-    Ntotal = n_process * x1.shape[-1]
-
-    # If model order was provided as an input:
-    if order is not None:
-        lag = order + 1
-        Rxx = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag)
-        coef, ecov = alg.lwr_recursion(np.array(Rxx).transpose(2, 0, 1))
-
-    # If the model order is not known and provided as input:
+    data = np.vstack([x1, x2])
+    n_process, n_samples = data.shape
+    Ntotal = n_process * n_samples
+    if order is None:
+        if max_order < 0 or n_samples < 2:
+            raise ValueError("Automatic order selection requires a nonnegative max_order and at least two samples")
+        orders = range(min(max_order, n_samples - 1) + 1)
     else:
-        for lag in range(1, max_order):
-            Rxx_new = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag)
-            coef_new, ecov_new = alg.lwr_recursion(
-                                        np.array(Rxx_new).transpose(2, 0, 1))
-            order_new = coef_new.shape[0]
-            c_new = criterion(ecov_new, n_process, order_new, Ntotal)
-            if c_new > c_old:
-                # Keep the values you got in the last round and break out:
-                break
+        if not 0 <= order < n_samples:
+            raise ValueError("Model order must be nonnegative and smaller than the sample count")
+        orders = (order,)
 
-            else:
-                # Replace the output values with the new calculated values and
-                # move on to the next order:
-                c_old = c_new
-                order = order_new
-                Rxx = Rxx_new
-                coef = coef_new
-                ecov = ecov_new
-        else:
-            e_s = ("Model estimation order did not converge at max_order = %s"
-                                                                  % max_order)
-            raise ValueError(e_s)
+    # A common denominator makes the lagged covariance matrix a Gram matrix.
+    covariances = utils.autocov_vector(
+        data, nlags=orders[-1] + 1, demean=True, unbiased=False
+    )
+    best_score = np.inf
+    for candidate in orders:
+        Rxx = covariances[..., :candidate + 1]
+        try:
+            coef, ecov = alg.lwr_recursion(Rxx.transpose(2, 0, 1))
+            if not np.isfinite(ecov).all():
+                raise np.linalg.LinAlgError("Nonfinite innovation covariance")
+            np.linalg.cholesky(ecov)
+        except np.linalg.LinAlgError as exc:
+            raise ValueError("Model innovation covariance is not positive definite") from exc
 
-    return order, Rxx, coef, ecov
+        if order is not None:
+            return order, Rxx, coef, ecov
+
+        score = criterion(ecov, n_process, candidate, Ntotal)
+        if not np.isfinite(score):
+            raise ValueError("Model order criterion returned a nonfinite score")
+        if score > best_score:
+            break
+        best_score = score
+        best_fit = candidate, Rxx, coef, ecov
+
+    return best_fit
 
 
 class GrangerAnalyzer(BaseAnalyzer):
