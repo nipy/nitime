@@ -1306,7 +1306,7 @@ def draw_networkx_nodes(G, pos,
 
     See Also
     --------
-    draw()
+    draw
     draw_networkx()
     draw_networkx_edges()
     draw_networkx_labels()

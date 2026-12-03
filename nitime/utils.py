@@ -1379,8 +1379,8 @@ def fill_diagonal(a, val):
 
     See also
     --------
-    - diag_indices: indices to access diagonals given shape information.
-    - diag_indices_from: indices to access diagonals given an array.
+    diag_indices: indices to access diagonals given shape information.
+    diag_indices_from: indices to access diagonals given an array.
     """
     if a.ndim < 2:
         raise ValueError("array must be at least 2-d")
@@ -1449,7 +1449,7 @@ def diag_indices(n, ndim=2):
 
     See also
     --------
-    - diag_indices_from: create the indices based on the shape of an existing
+    diag_indices_from: create the indices based on the shape of an existing
     array.
     """
     idx = np.arange(n)
@@ -1585,7 +1585,7 @@ def tril_indices(n, k=0):
 
     See also
     --------
-    - triu_indices : similar function, for upper-triangular.
+    triu_indices : similar function, for upper-triangular.
     - mask_indices : generic function accepting an arbitrary mask function.
     """
     return mask_indices(n, np.tril, k)
@@ -1660,7 +1660,7 @@ def triu_indices(n, k=0):
 
     See also
     --------
-    - tril_indices : similar function, for lower-triangular.
+    tril_indices : similar function, for lower-triangular.
     - mask_indices : generic function accepting an arbitrary mask function.
     """
     return mask_indices(n, np.triu, k)
