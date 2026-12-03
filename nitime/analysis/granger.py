@@ -25,9 +25,13 @@ def fit_model(x1, x2, order=None, max_order=10,
     x1,x2: float arrays (n)
         x1,x2 bivariate combination.
     order: int (optional)
-        If known, the order of the autoregressive process
+        If known, the order of the autoregressive process. At least three
+        samples are required, and the order must be at most the sample
+        count minus three.
     max_order: int (optional)
-        If the order is not known, this will be the maximal order to fit.
+        Maximum candidate order when estimating the order, subject to the
+        same sample-count limit. If the criterion does not increase before
+        the limit, return the fit at the limit.
     criterion: callable
        A function which defines an information criterion, used to determine the
         order of the model.
@@ -36,13 +40,19 @@ def fit_model(x1, x2, order=None, max_order=10,
     data = np.vstack([x1, x2])
     n_process, n_samples = data.shape
     Ntotal = n_process * n_samples
+    if n_samples < 3:
+        raise ValueError("Bivariate model fitting requires at least three samples")
+
+    # At order p there are 2(p + 1) centered, shifted series in a space of
+    # dimension at most n_samples + p - 1.
+    max_full_rank_order = n_samples - 3
     if order is None:
-        if max_order < 0 or n_samples < 2:
-            raise ValueError("Automatic order selection requires a nonnegative max_order and at least two samples")
-        orders = range(min(max_order, n_samples - 1) + 1)
+        if max_order < 0:
+            raise ValueError("max_order must be nonnegative")
+        orders = range(min(max_order, max_full_rank_order) + 1)
     else:
-        if not 0 <= order < n_samples:
-            raise ValueError("Model order must be nonnegative and smaller than the sample count")
+        if not 0 <= order <= max_full_rank_order:
+            raise ValueError(f"Model order must be between 0 and {max_full_rank_order}")
         orders = (order,)
 
     # A common denominator makes the lagged covariance matrix a Gram matrix.

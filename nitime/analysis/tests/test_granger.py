@@ -6,6 +6,7 @@ Testing the analysis.granger submodule
 
 import numpy as np
 import numpy.testing as npt
+import pytest
 
 import nitime.analysis.granger as gc
 import nitime.utils as utils
@@ -133,3 +134,35 @@ def test_short_smooth_series_has_positive_innovation_covariance():
     order, _, _, innovation = gc.fit_model(*data, max_order=10)
     assert 0 <= order <= 10
     assert np.linalg.eigvalsh(innovation).min() > 0
+
+
+
+def test_model_order_cannot_exceed_rank_bound():
+    x = [0.0, 1.0, 0.0]
+    y = [0.0, 0.0, 1.0]
+    with pytest.raises(ValueError, match="between 0 and 0"):
+        gc.fit_model(x, y, order=1)
+    with pytest.raises(ValueError, match="at least three samples"):
+        gc.fit_model(x[:2], y[:2])
+
+    order, _, _, innovation = gc.fit_model(
+        x, y, max_order=20, criterion=lambda ecov, channels, order, samples: -order
+    )
+    assert order == 0
+    assert np.linalg.eigvalsh(innovation).min() > 0
+
+    x = [1.0, -1.0, 0.0, 0.0]
+    y = [0.0, 0.0, 1.0, -1.0]
+    order, _, _, _ = gc.fit_model(
+        x, y, max_order=1, criterion=lambda ecov, channels, order, samples: -order
+    )
+    assert order == 1
+
+
+def test_rejects_invalid_model_and_criterion():
+    x = np.array([1.0, -1.0, 0.0, 0.0])
+    y = np.array([0.0, 0.0, 1.0, -1.0])
+    with pytest.raises(ValueError, match="not positive definite"):
+        gc.fit_model(x, np.zeros_like(x), order=0)
+    with pytest.raises(ValueError, match="nonfinite score"):
+        gc.fit_model(x, y, max_order=0, criterion=lambda *args: np.nan)

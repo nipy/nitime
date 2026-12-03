@@ -306,3 +306,22 @@ def test_detect_lines_2dmode():
     npt.assert_allclose(lines[0][0], lines[2][0])
     npt.assert_allclose(lines[0][1], lines[1][1])
     npt.assert_allclose(lines[0][1], lines[2][1])
+
+
+
+def test_vector_covariance_normalization_and_centering():
+    x = np.array([[1, 2, 5, 4], [6, 8, 2, 9]], dtype=float)
+    y = np.array([[1, 0, 1, 4], [5, -2, 8, 4]], dtype=float)
+    for demean in (False, True):
+        x_centered = x - x.mean(axis=-1, keepdims=True) if demean else x
+        y_centered = y - y.mean(axis=-1, keepdims=True) if demean else y
+        for unbiased in (False, True):
+            actual = utils.crosscov_vector(x, y, nlags=3, demean=demean, unbiased=unbiased)
+            auto = utils.autocov_vector(x, nlags=3, demean=demean, unbiased=unbiased)
+            for k in range(3):
+                overlap = x.shape[-1] - k
+                denominator = overlap if unbiased else x.shape[-1]
+                expect_cross = x_centered[:, k:] @ y_centered[:, :overlap].T / denominator
+                expect_auto = x_centered[:, k:] @ x_centered[:, :overlap].T / denominator
+                npt.assert_allclose(actual[..., k], expect_cross)
+                npt.assert_allclose(auto[..., k], expect_auto)
