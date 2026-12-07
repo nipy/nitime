@@ -37,16 +37,16 @@ htmlonly:
 	@echo "Build finished. The HTML pages are in _build/html."
 
 api:
-	python ../tools/build_modref_templates.py
+	$(SPHINXBUILD) -b dummy $(ALLSPHINXOPTS) _build/api
 	@echo "Build API docs finished."
 
-html: rstexamples api htmlonly
+html: rstexamples htmlonly
 	@echo "Build HTML and API finished."
 
-html-no-exec: rstexamples-no-exec api htmlonly
+html-no-exec: rstexamples-no-exec htmlonly
 	@echo "Build HTML and API finished."
 
-latex: api
+latex:
 	$(SPHINXBUILD) -b latex $(ALLSPHINXOPTS) _build/latex
 	@echo
 	@echo "Build finished; the LaTeX files are in _build/latex."

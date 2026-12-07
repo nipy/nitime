@@ -23,7 +23,7 @@ import warnings
 # is a string that should be a valid (possibly dotted) package name, and the
 # second a list (possibly empty) of names to import from that package.
 doc_deps = [['networkx', []],
-            ['mpl_toolkits.axes_grid',  ['make_axes_locatable']],
+            ['mpl_toolkits.axes_grid1',  ['make_axes_locatable']],
             ]
 
 # Analyze the dependencies, and fail if  any is unmet, with a hopefully
@@ -56,6 +56,7 @@ sys.path.append(os.path.abspath('sphinxext'))
 # Add any Sphinx extension module names here, as strings. They can be extensions
 # coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
 extensions = ['sphinx.ext.autodoc',
+              'sphinx.ext.autosummary',
               'sphinx.ext.doctest',
               'sphinx.ext.intersphinx',
               'sphinx.ext.todo',
@@ -67,6 +68,10 @@ extensions = ['sphinx.ext.autodoc',
               'matplotlib.sphinxext.plot_directive',
               'github'
               ]
+
+autosummary_generate = True
+numpydoc_show_class_members = False
+autoclass_content = 'both'
 
 # ghissue config
 github_project_url = "https://github.com/nipy/nitime"
@@ -259,4 +264,4 @@ latex_documents = [
 
 
 # Example configuration for intersphinx: refer to the Python standard library.
-intersphinx_mapping = {'http://docs.python.org/': None}
+intersphinx_mapping = {'python': ('https://docs.python.org/3', None)}
