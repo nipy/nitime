@@ -25,50 +25,63 @@ def fit_model(x1, x2, order=None, max_order=10,
     x1,x2: float arrays (n)
         x1,x2 bivariate combination.
     order: int (optional)
-        If known, the order of the autoregressive process
+        If known, the order of the autoregressive process. At least three
+        samples are required, and the order must be at most the sample
+        count minus three.
     max_order: int (optional)
-        If the order is not known, this will be the maximal order to fit.
+        Maximum candidate order when estimating the order, subject to the
+        same sample-count limit. If the criterion does not increase before
+        the limit, return the fit at the limit.
     criterion: callable
        A function which defines an information criterion, used to determine the
         order of the model.
 
     """
-    c_old = np.inf
-    n_process = 2
-    Ntotal = n_process * x1.shape[-1]
+    data = np.vstack([x1, x2])
+    n_process, n_samples = data.shape
+    Ntotal = n_process * n_samples
+    if n_samples < 3:
+        raise ValueError("Bivariate model fitting requires at least three samples")
 
-    # If model order was provided as an input:
-    if order is not None:
-        lag = order + 1
-        Rxx = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag)
-        coef, ecov = alg.lwr_recursion(np.array(Rxx).transpose(2, 0, 1))
-
-    # If the model order is not known and provided as input:
+    # At order p there are 2(p + 1) centered, shifted series in a space of
+    # dimension at most n_samples + p - 1.
+    max_full_rank_order = n_samples - 3
+    if order is None:
+        if max_order < 0:
+            raise ValueError("max_order must be nonnegative")
+        orders = range(min(max_order, max_full_rank_order) + 1)
     else:
-        for lag in range(1, max_order):
-            Rxx_new = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag)
-            coef_new, ecov_new = alg.lwr_recursion(
-                                        np.array(Rxx_new).transpose(2, 0, 1))
-            order_new = coef_new.shape[0]
-            c_new = criterion(ecov_new, n_process, order_new, Ntotal)
-            if c_new > c_old:
-                # Keep the values you got in the last round and break out:
-                break
+        if not 0 <= order <= max_full_rank_order:
+            raise ValueError(f"Model order must be between 0 and {max_full_rank_order}")
+        orders = (order,)
 
-            else:
-                # Replace the output values with the new calculated values and
-                # move on to the next order:
-                c_old = c_new
-                order = order_new
-                Rxx = Rxx_new
-                coef = coef_new
-                ecov = ecov_new
-        else:
-            e_s = ("Model estimation order did not converge at max_order = %s"
-                                                                  % max_order)
-            raise ValueError(e_s)
+    # A common denominator makes the lagged covariance matrix a Gram matrix.
+    covariances = utils.autocov_vector(
+        data, nlags=orders[-1] + 1, demean=True, unbiased=False
+    )
+    best_score = np.inf
+    for candidate in orders:
+        Rxx = covariances[..., :candidate + 1]
+        try:
+            coef, ecov = alg.lwr_recursion(Rxx.transpose(2, 0, 1))
+            if not np.isfinite(ecov).all():
+                raise np.linalg.LinAlgError("Nonfinite innovation covariance")
+            np.linalg.cholesky(ecov)
+        except np.linalg.LinAlgError as exc:
+            raise ValueError("Model innovation covariance is not positive definite") from exc
 
-    return order, Rxx, coef, ecov
+        if order is not None:
+            return order, Rxx, coef, ecov
+
+        score = criterion(ecov, n_process, candidate, Ntotal)
+        if not np.isfinite(score):
+            raise ValueError("Model order criterion returned a nonfinite score")
+        if score > best_score:
+            break
+        best_score = score
+        best_fit = candidate, Rxx, coef, ecov
+
+    return best_fit
 
 
 class GrangerAnalyzer(BaseAnalyzer):

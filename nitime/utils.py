@@ -2134,7 +2134,7 @@ def fir_design_matrix(events, len_hrf):
 # These utilities are used in the computation of multivariate autoregressive
 # models (used in computing Granger causality):
 
-def crosscov_vector(x, y, nlags=None):
+def crosscov_vector(x, y, nlags=None, *, demean=False, unbiased=True):
     r"""
     This method computes the following function
 
@@ -2159,6 +2159,11 @@ def crosscov_vector(x, y, nlags=None):
 
     nlags : int, optional
        compute lags for k in {0, ..., nlags-1}
+    demean : bool, optional
+       Subtract each series' mean before computing products. Defaults to False.
+    unbiased : bool, optional
+       Normalize by the number of products at each lag. If False, normalize
+       all lags by the total sample count. Defaults to True.
 
     Returns
     -------
@@ -2169,6 +2174,9 @@ def crosscov_vector(x, y, nlags=None):
     N = x.shape[1]
     if nlags is None:
         nlags = N
+    if demean:
+        x = remove_bias(x, -1)
+        y = remove_bias(y, -1)
     nc = x.shape[0]
 
     rxy = np.empty((nc, nc, nlags))
@@ -2180,14 +2188,11 @@ def crosscov_vector(x, y, nlags=None):
     for k in range(nlags):
         # rxy(k) = E{ x(t)y*(t-k) }
         prod = x[:, None, k:] * y[None, :, :N - k].conj()
-##         # rxy(k) = E{ x(t)y*(t+k) }
-##         prod = x[:,None,:N-k] * y[None,:,k:].conj()
-        # Do a sample mean of N-k pts? or sum and divide by N?
-        rxy[..., k] = prod.mean(axis=-1)
+        rxy[..., k] = prod.mean(axis=-1) if unbiased else prod.sum(axis=-1) / N
     return rxy
 
 
-def autocov_vector(x, nlags=None):
+def autocov_vector(x, nlags=None, *, demean=False, unbiased=True):
     r"""
     This method computes the following function
 
@@ -2212,6 +2217,11 @@ def autocov_vector(x, nlags=None):
 
     nlags : int, optional
        compute lags for k in {0, ..., nlags-1}
+    demean : bool, optional
+       Subtract each series' mean before computing products. Defaults to False.
+    unbiased : bool, optional
+       Normalize by the number of products at each lag. If False, normalize
+       all lags by the total sample count. Defaults to True.
 
     Returns
     -------
@@ -2219,7 +2229,7 @@ def autocov_vector(x, nlags=None):
     rxx : ndarray (nc, nc, nlags)
 
     """
-    return crosscov_vector(x, x, nlags=nlags)
+    return crosscov_vector(x, x, nlags=nlags, demean=demean, unbiased=unbiased)
 
 
 def generate_mar(a, cov, N):

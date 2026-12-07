@@ -6,6 +6,7 @@ Testing the analysis.granger submodule
 
 import numpy as np
 import numpy.testing as npt
+import pytest
 
 import nitime.analysis.granger as gc
 import nitime.utils as utils
@@ -116,3 +117,52 @@ def test_GrangerAnalyzer():
     # x => y for one is like y => x for the other:
     npt.assert_almost_equal(g2.causality_yx[1, 0], g2.causality_xy[0, 1])
     npt.assert_almost_equal(g2.causality_xy[1, 0], g2.causality_yx[0, 1])
+
+
+def test_short_smooth_series_has_positive_innovation_covariance():
+    time = np.linspace(0, 5, 100)
+    rng = np.random.default_rng(42)
+    data = np.stack((10 + np.sin(time), -7 + np.cos(time)))
+    data += rng.normal(scale=0.004, size=data.shape)
+    analyzer = gc.GrangerAnalyzer(ts.TimeSeries(data, sampling_rate=1), order=20)
+
+    assert np.linalg.eigvalsh(analyzer.error_cov[0, 1]).min() > 0
+    for spectrum in (analyzer.causality_xy[0, 1], analyzer.causality_yx[0, 1]):
+        assert np.isfinite(spectrum).all()
+        assert (spectrum >= -1e-12).all()
+
+    order, _, _, innovation = gc.fit_model(*data, max_order=10)
+    assert 0 <= order <= 10
+    assert np.linalg.eigvalsh(innovation).min() > 0
+
+
+
+def test_model_order_cannot_exceed_rank_bound():
+    x = [0.0, 1.0, 0.0]
+    y = [0.0, 0.0, 1.0]
+    with pytest.raises(ValueError, match="between 0 and 0"):
+        gc.fit_model(x, y, order=1)
+    with pytest.raises(ValueError, match="at least three samples"):
+        gc.fit_model(x[:2], y[:2])
+
+    order, _, _, innovation = gc.fit_model(
+        x, y, max_order=20, criterion=lambda ecov, channels, order, samples: -order
+    )
+    assert order == 0
+    assert np.linalg.eigvalsh(innovation).min() > 0
+
+    x = [1.0, -1.0, 0.0, 0.0]
+    y = [0.0, 0.0, 1.0, -1.0]
+    order, _, _, _ = gc.fit_model(
+        x, y, max_order=1, criterion=lambda ecov, channels, order, samples: -order
+    )
+    assert order == 1
+
+
+def test_rejects_invalid_model_and_criterion():
+    x = np.array([1.0, -1.0, 0.0, 0.0])
+    y = np.array([0.0, 0.0, 1.0, -1.0])
+    with pytest.raises(ValueError, match="not positive definite"):
+        gc.fit_model(x, np.zeros_like(x), order=0)
+    with pytest.raises(ValueError, match="nonfinite score"):
+        gc.fit_model(x, y, max_order=0, criterion=lambda *args: np.nan)
