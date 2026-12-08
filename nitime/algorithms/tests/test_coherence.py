@@ -8,7 +8,6 @@ import warnings
 
 import numpy as np
 import numpy.testing as npt
-from scipy import signal
 import pytest
 
 import matplotlib
