@@ -155,6 +155,19 @@ def test_periodogram_csd():
     npt.assert_equal(f.shape[0], N)  # Should be N, not the one-sided N/2 + 1
 
 
+@pytest.mark.parametrize("nfft, sides, expected", [
+    (5, "onesided", [0, 6, 12]),
+    (6, "onesided", [0, 5, 10, 15]),
+    (6, "twosided", [0, 5, 10, 15, 20, 25]),
+])
+def test_periodogram_csd_frequencies(nfft, sides, expected):
+    """Zero-padded CSD bins are spaced by Fs / NFFT on both sides."""
+    signals = np.arange(8.0).reshape(2, 4)
+    freqs, csd = tsa.periodogram_csd(signals, Fs=30, NFFT=nfft, sides=sides)
+    npt.assert_allclose(freqs, expected)
+    npt.assert_equal(csd.shape[-1], len(expected))
+
+
 def test_dpss_windows():
     """ Test a couple of funky corner cases of DPSS_windows """
 
