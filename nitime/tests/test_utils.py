@@ -5,6 +5,11 @@ from nitime import utils
 import nitime.algorithms as alg
 
 
+def test_get_freqs():
+    npt.assert_allclose(utils.get_freqs(30, 5), [0, 6, 12])
+    npt.assert_allclose(utils.get_freqs(30, 6), [0, 5, 10, 15])
+
+
 def test_zscore():
 
     x = np.array([[1, 1, 3, 3],
