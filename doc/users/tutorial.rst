@@ -85,7 +85,7 @@ between the channels, which is also a time-series object:
    In [63]: x = c.xcorr
 
    In [64]: x.time
-   Out[64]: UniformTime([-6., -4., -2.,  0.,  2.], time_unit='s')
+   Out[64]: UniformTime([-4., -2.,  0.,  2.,  4.], time_unit='s')
 
    In [65]: x.data
    Out[65]: 
