@@ -6,6 +6,7 @@ Testing the analysis.granger submodule
 
 import numpy as np
 import numpy.testing as npt
+from scipy.signal import lfilter
 
 import nitime.analysis.granger as gc
 import nitime.utils as utils
@@ -116,3 +117,38 @@ def test_GrangerAnalyzer():
     # x => y for one is like y => x for the other:
     npt.assert_almost_equal(g2.causality_yx[1, 0], g2.causality_xy[0, 1])
     npt.assert_almost_equal(g2.causality_xy[1, 0], g2.causality_yx[0, 1])
+
+
+def _smooth_pair():
+    """Two short, strongly autocorrelated AR(2) series"""
+    e = np.random.default_rng(1).normal(size=(2, 300))
+    return lfilter([1], [1, -1.8, 0.9], e)[:, 200:]
+
+
+def test_fit_model_yule_walker():
+    x = _smooth_pair() + 10
+    order = 4
+    _, _, coef, ecov = gc.fit_model(x[0], x[1], order=order)
+
+    # Direct solve with the biased, mean-removed autocovariance
+    z = x - x.mean(-1, keepdims=True)
+    n = z.shape[-1]
+    R = [z[:, k:] @ z[:, :n - k].T / n for k in range(order + 1)]
+    G = np.block([[R[j - i] if j >= i else R[i - j].T
+                   for j in range(order)] for i in range(order)])
+    B = np.hstack(R[1:])
+    A = np.linalg.solve(G.T, B.T).T
+    npt.assert_allclose(-np.hstack(list(coef)), A)
+    npt.assert_allclose(ecov, R[0] - A @ B.T)
+
+
+def test_GrangerAnalyzer_short_smooth_series():
+    x = _smooth_pair()
+    g, shifted = [gc.GrangerAnalyzer(ts.TimeSeries(x + c, sampling_rate=1),
+                                     order=2) for c in (0, 10)]
+    assert np.all(np.linalg.eigvalsh(g.error_cov[0, 1]) > 0)
+    for name in ("causality_xy", "causality_yx"):
+        value = getattr(g, name)[0, 1]
+        assert np.all(np.isfinite(value))
+        assert np.all(value >= -1e-12)
+        npt.assert_allclose(getattr(shifted, name)[0, 1], value)
