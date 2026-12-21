@@ -32,6 +32,11 @@ def fit_model(x1, x2, order=None, max_order=10,
        A function which defines an information criterion, used to determine the
         order of the model.
 
+    Notes
+    -----
+    The model solves the Yule-Walker equations for the biased sample
+    autocovariance of the mean-removed data (divided by n at every lag).
+
     """
     c_old = np.inf
     n_process = 2
@@ -40,13 +45,15 @@ def fit_model(x1, x2, order=None, max_order=10,
     # If model order was provided as an input:
     if order is not None:
         lag = order + 1
-        Rxx = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag)
+        Rxx = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag,
+                                   debias=True, unbiased=False)
         coef, ecov = alg.lwr_recursion(np.array(Rxx).transpose(2, 0, 1))
 
     # If the model order is not known and provided as input:
     else:
         for lag in range(1, max_order):
-            Rxx_new = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag)
+            Rxx_new = utils.autocov_vector(np.vstack([x1, x2]), nlags=lag,
+                                           debias=True, unbiased=False)
             coef_new, ecov_new = alg.lwr_recursion(
                                         np.array(Rxx_new).transpose(2, 0, 1))
             order_new = coef_new.shape[0]
