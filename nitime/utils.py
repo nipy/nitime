@@ -1915,6 +1915,9 @@ def rescale_arr(arr, amin, amax):
     array([3.  , 3.75, 4.5 , 5.25, 6.  ])
     """
 
+    arr = np.asarray(arr)
+    if np.issubdtype(arr.dtype, np.integer):
+        arr = arr.astype(float)
     # old bounds
     m = arr.min()
     M = arr.max()
@@ -1960,6 +1963,8 @@ def minmax_norm(arr, mode='direct', folding_edges=None):
     if mode == 'direct':
         return rescale_arr(arr, 0, 1)
     else:
+        if np.issubdtype(arr.dtype, np.integer):
+            arr = arr.astype(float)
         fa, fb = folding_edges
         amin, amax = arr.min(), arr.max()
         ra, rb = float(fa - amin), float(amax - fb)  # in case inputs are ints
