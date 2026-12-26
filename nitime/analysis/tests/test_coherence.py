@@ -6,6 +6,7 @@ import matplotlib
 import matplotlib.mlab as mlab
 import pytest
 
+import nitime.algorithms as tsa
 import nitime.timeseries as ts
 import nitime.analysis as nta
 
@@ -75,6 +76,31 @@ def test_CoherenceAnalyzer():
             # Test that partial coherence runs through and has the right number
             # of dimensions:
             npt.assert_equal(len(C.coherence_partial.shape), 4)
+
+
+def test_CoherenceAnalyzer_partial_channel_order():
+    """Partial coherence does not depend on the order of the channels"""
+    rng = np.random.RandomState(1945)
+    n = 4096
+    source = rng.randn(n + 2)
+    r = source[2:]
+    x = r + 0.5 * rng.randn(n)
+    y = source[:-2] + 0.5 * rng.randn(n)  # Lags r by two samples
+    channels = {'x': x, 'y': y, 'r': r}
+
+    Fs = np.pi
+    method = {"this_method": 'welch', "NFFT": 64, "n_overlap": 32, "Fs": Fs}
+    f, c = tsa.coherence_partial(np.vstack([x, y]), r, csd_method=method)
+    # The DC and Nyquist bands are left out:
+    expected = c[0, 1][1:-1].real
+
+    for order in ['xyr', 'xry', 'rxy', 'yxr', 'yrx', 'ryx']:
+        T = ts.TimeSeries(np.vstack([channels[name] for name in order]),
+                          sampling_rate=Fs)
+        C = nta.CoherenceAnalyzer(T, method.copy())
+        partial = C.coherence_partial[order.index('x'), order.index('y'),
+                                      order.index('r')]
+        npt.assert_allclose(partial[1:-1], expected, rtol=1e-6, atol=1e-10)
 
 
 @pytest.mark.skipif(old_mpl, reason="Old MPL")
