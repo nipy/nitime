@@ -1256,18 +1256,7 @@ def unwrap_phases(a):
     """
     Changes consecutive jumps larger than pi to their 2*pi complement.
     """
-    pi = np.pi
-
-    diffs = np.diff(a)
-    mod_diffs = np.mod(diffs + pi, 2 * pi) - pi
-    neg_pi_idx = np.where(mod_diffs == -1 * np.pi)
-    pos_idx = np.where(diffs > 0)
-    this_idx = np.intersect1d(neg_pi_idx[0], pos_idx[0])
-    mod_diffs[this_idx] = pi
-    correction = mod_diffs - diffs
-    correction[np.where(np.abs(diffs) < pi)] = 0
-    a[1:] += np.cumsum(correction)
-
+    a[...] = np.unwrap(a, axis=-1)
     return a
 
 
