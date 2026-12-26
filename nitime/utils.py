@@ -1916,6 +1916,9 @@ def rescale_arr(arr, amin, amax):
     """
 
     # old bounds
+    arr = np.asarray(arr)
+    if np.issubdtype(arr.dtype, np.integer):
+        arr = arr.astype(float)
     m = arr.min()
     M = arr.max()
     # scale/offset
