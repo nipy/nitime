@@ -1883,8 +1883,8 @@ def thresholded_arr(arr, threshold=0.0, threshold2=None, fill_val=np.nan):
     Examples
     --------
     """
-    a2 = np.empty_like(arr)
-    a2.fill(fill_val)
+    dtype = np.result_type(arr.dtype, fill_val)
+    a2 = np.full_like(arr, fill_val, dtype=dtype)
     mth = threshold_arr(arr, threshold, threshold2)
     idx, vals = mth[:-1], mth[-1]
     a2[idx] = vals
