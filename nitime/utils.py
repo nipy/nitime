@@ -2134,7 +2134,7 @@ def fir_design_matrix(events, len_hrf):
 # These utilities are used in the computation of multivariate autoregressive
 # models (used in computing Granger causality):
 
-def crosscov_vector(x, y, nlags=None):
+def crosscov_vector(x, y, nlags=None, debias=False, unbiased=True):
     r"""
     This method computes the following function
 
@@ -2160,6 +2160,13 @@ def crosscov_vector(x, y, nlags=None):
     nlags : int, optional
        compute lags for k in {0, ..., nlags-1}
 
+    debias : bool, optional
+       subtract the mean of each channel first
+
+    unbiased : bool, optional
+       divide lag k by N - k (default) or, if False, by N. Division by N
+       gives a positive semidefinite sequence.
+
     Returns
     -------
 
@@ -2173,6 +2180,10 @@ def crosscov_vector(x, y, nlags=None):
 
     rxy = np.empty((nc, nc, nlags))
 
+    if debias:
+        x = remove_bias(x, -1)
+        y = remove_bias(y, -1)
+
     # rxy(k) = E{ x(t)y*(t-k) } ( * = conj transpose )
     # Take the expectation over an outer-product
     # between x(t) and conj{y(t-k)} for each t
@@ -2182,12 +2193,11 @@ def crosscov_vector(x, y, nlags=None):
         prod = x[:, None, k:] * y[None, :, :N - k].conj()
 ##         # rxy(k) = E{ x(t)y*(t+k) }
 ##         prod = x[:,None,:N-k] * y[None,:,k:].conj()
-        # Do a sample mean of N-k pts? or sum and divide by N?
-        rxy[..., k] = prod.mean(axis=-1)
+        rxy[..., k] = prod.mean(axis=-1) if unbiased else prod.sum(axis=-1) / N
     return rxy
 
 
-def autocov_vector(x, nlags=None):
+def autocov_vector(x, nlags=None, debias=False, unbiased=True):
     r"""
     This method computes the following function
 
@@ -2213,13 +2223,17 @@ def autocov_vector(x, nlags=None):
     nlags : int, optional
        compute lags for k in {0, ..., nlags-1}
 
+    debias, unbiased : bool, optional
+       see `crosscov_vector`
+
     Returns
     -------
 
     rxx : ndarray (nc, nc, nlags)
 
     """
-    return crosscov_vector(x, x, nlags=nlags)
+    return crosscov_vector(x, x, nlags=nlags, debias=debias,
+                           unbiased=unbiased)
 
 
 def generate_mar(a, cov, N):
