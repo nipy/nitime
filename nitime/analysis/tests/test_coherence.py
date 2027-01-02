@@ -78,7 +78,10 @@ def test_CoherenceAnalyzer():
             npt.assert_equal(len(C.coherence_partial.shape), 4)
 
 
-def test_CoherenceAnalyzer_partial_channel_order():
+@pytest.mark.parametrize("method", [
+    {"this_method": 'welch', "NFFT": 64, "n_overlap": 32, "Fs": np.pi},
+    {"this_method": 'multi_taper_csd', "Fs": np.pi}])
+def test_CoherenceAnalyzer_partial_channel_order(method):
     """Partial coherence does not depend on the order of the channels"""
     rng = np.random.RandomState(1945)
     n = 4096
@@ -88,8 +91,7 @@ def test_CoherenceAnalyzer_partial_channel_order():
     y = source[:-2] + 0.5 * rng.randn(n)  # Lags r by two samples
     channels = {'x': x, 'y': y, 'r': r}
 
-    Fs = np.pi
-    method = {"this_method": 'welch', "NFFT": 64, "n_overlap": 32, "Fs": Fs}
+    Fs = method["Fs"]
     f, c = tsa.coherence_partial(np.vstack([x, y]), r, csd_method=method)
     # The DC and Nyquist bands are left out:
     expected = c[0, 1][1:-1].real

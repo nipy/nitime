@@ -88,9 +88,11 @@ def get_spectra(time_series, method=None):
         are estimated
 
     fxy : float array
-        A semi-filled matrix with the cross-spectra of the signals. The csd of
-        signal i and signal j is in f[j][i], but not in f[i][j] (which will be
-        filled with zeros). For i=j fxy[i][j] is the psd of signal i.
+        A matrix with the cross-spectra of the signals. For i<j, the csd of
+        signal i and signal j is in fxy[i][j]. With the 'welch' method,
+        fxy[j][i] is filled with zeros. With the other methods, it is the
+        complex conjugate of fxy[i][j]. For i=j fxy[i][j] is the psd of signal
+        i.
 
     """
     if method is None:

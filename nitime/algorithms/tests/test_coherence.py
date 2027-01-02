@@ -152,7 +152,10 @@ def test_coherence_partial():
             npt.assert_array_almost_equal(c[0, 1], c[1, 0].conjugate())
 
 
-def test_coherence_partial_common_input():
+@pytest.mark.parametrize("csd_method", [
+    None,
+    {"this_method": 'multi_taper_csd', "Fs": 2 * np.pi}])
+def test_coherence_partial_common_input(csd_method):
     """Partial coherence removes a common input that reaches y with a delay"""
     rng = np.random.RandomState(1945)
     n = 4096
@@ -161,13 +164,13 @@ def test_coherence_partial_common_input():
     x = r + 0.5 * rng.randn(n)
     y = source[:-2] + 0.5 * rng.randn(n)  # Lags r by two samples
 
-    f, c = tsa.coherence_partial(np.vstack([x, y]), r)
+    f, c = tsa.coherence_partial(np.vstack([x, y]), r, csd_method=csd_method)
     # The DC and Nyquist bands are left out:
     result = c[0, 1][1:-1]
 
     # The partial coherence can also be derived from the inverse of the full
-    # spectral matrix. Only its upper triangle is provided by get_spectra:
-    f, s = tsa.get_spectra(np.vstack([x, y, r]))
+    # spectral matrix. Welch's method only fills its upper triangle:
+    f, s = tsa.get_spectra(np.vstack([x, y, r]), method=csd_method)
     for i, j in [(1, 0), (2, 0), (2, 1)]:
         s[i, j] = s[j, i].conj()
     g = np.linalg.inv(s[..., 1:-1].transpose(2, 0, 1))
