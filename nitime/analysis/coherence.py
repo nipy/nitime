@@ -219,12 +219,23 @@ class CoherenceAnalyzer(BaseAnalyzer):
                     if j == k or i == k:
                         pass
                     else:
+                        # Only the upper triangle of the spectrum is filled for
+                        # all methods. The rest is its complex conjugate:
+                        if i < k:
+                            fik = self.spectrum[i][k]
+                        else:
+                            fik = self.spectrum[k][i].conj()
+                        if k < j:
+                            fkj = self.spectrum[k][j]
+                        else:
+                            fkj = self.spectrum[j][k].conj()
+
                         p_coherence[i][j][k] = tsa.coherence_partial_spec(
                             self.spectrum[i][j],
                             self.spectrum[i][i],
                             self.spectrum[j][j],
-                            self.spectrum[i][k],
-                            self.spectrum[j][k],
+                            fik,
+                            fkj,
                             self.spectrum[k][k])
 
         idx = tril_indices(tseries_length, -1)

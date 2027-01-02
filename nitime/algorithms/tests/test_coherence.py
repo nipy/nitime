@@ -152,6 +152,32 @@ def test_coherence_partial():
             npt.assert_array_almost_equal(c[0, 1], c[1, 0].conjugate())
 
 
+def test_coherence_partial_common_input():
+    """Partial coherence removes a common input that reaches y with a delay"""
+    rng = np.random.RandomState(1945)
+    n = 4096
+    source = rng.randn(n + 2)
+    r = source[2:]
+    x = r + 0.5 * rng.randn(n)
+    y = source[:-2] + 0.5 * rng.randn(n)  # Lags r by two samples
+
+    f, c = tsa.coherence_partial(np.vstack([x, y]), r)
+    # The DC and Nyquist bands are left out:
+    result = c[0, 1][1:-1]
+
+    # The partial coherence can also be derived from the inverse of the full
+    # spectral matrix. Only its upper triangle is provided by get_spectra:
+    f, s = tsa.get_spectra(np.vstack([x, y, r]))
+    for i, j in [(1, 0), (2, 0), (2, 1)]:
+        s[i, j] = s[j, i].conj()
+    g = np.linalg.inv(s[..., 1:-1].transpose(2, 0, 1))
+    expected = np.abs(g[:, 0, 1]) ** 2 / (g[:, 0, 0] * g[:, 1, 1]).real
+
+    npt.assert_allclose(result, expected, rtol=1e-6, atol=1e-10)
+    assert np.all(result.real >= 0)
+    assert np.all(result.real <= 1)
+
+
 def test_coherence_phase_delay():
     """
 

@@ -653,12 +653,13 @@ def coherence_partial(time_series, r, csd_method=None):
 
     for i in range(time_series.shape[0]):
         for j in range(i, time_series.shape[0]):
-            f, fxx, frr, frx = get_spectra_bi(time_series[i], r, csd_method)
-            f, fyy, frr, fry = get_spectra_bi(time_series[j], r, csd_method)
+            f, fxx, frr, fxr = get_spectra_bi(time_series[i], r, csd_method)
+            # The order matters here: fry is the complex conjugate of fyr
+            f, frr, fyy, fry = get_spectra_bi(r, time_series[j], csd_method)
             c[i, j] = coherence_partial_spec(fxy[i][j],
                                              fxy[i][i],
                                              fxy[j][j],
-                                             frx,
+                                             fxr,
                                              fry,
                                              frr)
 
@@ -684,7 +685,7 @@ def coherence_partial_spec(fxy, fxx, fyy, fxr, fry, frr):
          The spectra of the signals
 
     fxr, fry : float array
-         The cross-spectra of the signals with the event
+         The cross-spectra of x with r and of r with y (in that order)
 
     Returns
     -------
