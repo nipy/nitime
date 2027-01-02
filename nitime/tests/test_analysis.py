@@ -101,6 +101,32 @@ def test_CorrelationAnalyzer():
                             C.corrcoef[0, 1])
 
 
+def test_EventRelatedAnalyzer_negative_offset():
+    rng = np.random.default_rng(0)
+    data = rng.normal(size=100)
+    # The first event is closer to the start than the offset
+    onsets = np.array([1, 20, 41, 63, 80])
+    events = np.zeros(data.shape)
+    events[onsets] = 1
+    E = nta.EventRelatedAnalyzer(ts.TimeSeries(data, sampling_interval=1.),
+                                 ts.TimeSeries(events, sampling_interval=1.),
+                                 6, offset=-2)
+
+    # Samples before the start of the series count as zero
+    padded = np.pad(data, (2, 6))
+    trials = np.array([padded[k:k + 6] for k in onsets])
+    npt.assert_allclose(E.eta.data, trials.mean(0))
+    npt.assert_allclose(E.ets.data,
+                        trials.std(0, ddof=1) / np.sqrt(len(onsets)))
+    npt.assert_allclose(E.et_data[0][0].data, trials)
+    design = np.stack([np.roll(np.pad(events, (2, 6)), lag - 2)
+                       for lag in range(6)], axis=1)
+    fir = np.linalg.lstsq(design, padded, rcond=None)[0]
+    npt.assert_allclose(E.FIR.data, fir)
+    for out in (E.eta, E.FIR, E.et_data[0][0]):
+        npt.assert_equal(out.time[0], ts.TimeArray(-2.))
+
+
 def test_EventRelatedAnalyzer():
     cycles = 10
     l = 1024
